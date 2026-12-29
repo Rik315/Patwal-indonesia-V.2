@@ -1,0 +1,24 @@
+name: Uji Patwal
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Browser desktop dan kontrol sentuh
+        run: |
+          DB_FILE=:memory: node server.cjs &
+          pid=$!
+          trap "kill $pid" EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:4178/ > /dev/null
+          npm run test:browser

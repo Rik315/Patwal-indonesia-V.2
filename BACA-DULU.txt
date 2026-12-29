@@ -1,58 +1,10 @@
-PATWAL INDONESIA  /  LINTAS KOTA
-Versi uji 1.0 • proyek mandiri
+PATWAL INDONESIA • LINTAS KOTA V2
 
-MULAI
-1. Ekstrak seluruh ZIP ke folder baru. Pertahankan susunan berkasnya.
-2. Klik dua kali index.html dan buka dengan Chrome atau Edge yang mendukung WebGL.
-3. Pilih Petugas Patwal atau Sopir VIP. Ketuk kartu tujuan, rombongan, kendaraan
-   dan suasana. Geser pada pemandangan 3D untuk mengitari kendaraan.
-4. Tekan Berangkat. Coba G untuk melihat demonstrasi rute. Gas, rem, atau
-   kemudi manual akan mengambil alih. Bantuan memberi separuh imbalan uang.
-5. Untuk pengujian di VS Code, buka folder ini dan jalankan npm run dev
-   lalu buka http://127.0.0.1:4178. Node 20+ cukup. Tak perlu instalasi paket.
-   Jika HP membatasi file lokal, gunakan server statis di HP atau hosting
-   statis milikmu. Server bawaan hanya dapat diakses pada komputer itu sendiri.
+1. Pakai Node.js 24 dan buka folder proyek di VS Code.
+2. Di terminal jalankan npm ci lalu npm run dev
+3. Buka http://localhost:4178 di Edge atau Chrome dengan WebGL 2.
+4. Klik nama untuk mengatur nama samaran. Pilih peran, rute, rombongan,
+   kendaraan, dan suasana. Tekan Berangkat. Panduan ada di menu utama.
 
-RUTE DAN KONTROL
-Pilih Petugas Patwal untuk konvoi pejabat, pengawalan ambulans dan damkar.
-Pilih Sopir VIP untuk mengikuti motor ke tujuan. Pada Jelajah bebas kedua
-pengawal mengikuti kendaraan VIP. Pelankan kendaraan dan berhenti dalam
-penanda hijau. Peta berputar mengikuti arah kendaraan. Jaga jarak, beri
-jalan untuk kendaraan prioritas dan hindari benturan.
-
-WASD atau panah   Gas, setir, rem dan mundur
-Spasi             Rem tanpa mundur
-C                 Kejar, kokpit, sinematik, udara
-R / H             Radio dua arah berbasis pilihan / klakson
-P atau Esc        Jeda
-B / G             Pulih ke jalur / bantuan rute misi
-1 / L             Wail, yelp, hi-lo, mati / strobo
-2 / 3 / 4 / 5     Tot-tot / tahan air horn / TOA / wut-wut
-Q / E / X         Sein kiri, kanan, hazard untuk VIP
-HP                Tahan tombol layar. Posisi mendatar disarankan.
-
-PENGATURAN
-Klik nama untuk ganti profil. Peringkat, uang, XP, dan setelan tersimpan
-lokal bila browser mengizinkan. Suara percakapan memerlukan suara Indonesia
-pada perangkat. Aktifkan teks jika suara tidak tersedia. Efek bunyi memakai
-Web Audio. Jika tersendat, matikan grafis tinggi, kurangi lalu lintas dan
-muat ulang. Lampu strobo berkedip saat pratinjau Patwal dan pengawalan.
-
-CAKUPAN
-Kota fiktif terinspirasi Bekasi. Jarak dibuat pendek untuk pengujian.
-Model dibuat dari geometri dan tekstur prosedural, dengan beberapa kendaraan
-berbagi dasar bodi. Nama tipe menunjukkan inspirasi, tanpa afiliasi merek.
-Fisika, lampu, cuaca, karakter dan lalu lintas masih disederhanakan.
-Pengawal mengikuti jalur atau jejak pemimpin. Mode otomatis mengikuti rute
-tanpa perhitungan benturan dengan lalu lintas sipil. Game pemain tunggal.
-Peringkat tidak terhubung ke server. Tidak ada aset yang diunduh saat bermain.
-
-KODE
-data.js         Armada, penumpang, misi dan penyimpanan
-models.js       Geometri kendaraan, pengendara, material
-city.js         Tata kota, vegetasi, petugas, pencahayaan
-simulation.js   Pergerakan, konvoi, lalu lintas dan rute
-game.js         Antarmuka, kamera, audio, masukan dan siklus permainan
-test/check.cjs  npm test untuk simulasi dan geometri dengan DOM serta
-                renderer tiruan. Belum memverifikasi WebGL atau HP fisik.
-vendor/         Three.js r160 dengan lisensi MIT
+Versi ini perlu server Node untuk gim dan papan peringkat.
+Petunjuk uji HP dan database tersedia di README.md.
