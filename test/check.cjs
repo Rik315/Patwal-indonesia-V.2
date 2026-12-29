@@ -61,7 +61,7 @@ const sandbox = {
 }
 vm.createContext(sandbox)
 const run = (s) => vm.runInContext(s, sandbox)
-for (const f of ['data', 'models', 'city', 'simulation', 'director', 'game'])
+for (const f of ['data', 'models', 'city', 'district', 'simulation', 'director', 'game'])
   vm.runInContext(fs.readFileSync(f + '.js', 'utf8'), sandbox, { filename: f + '.js' })
 run('frame(1)')
 if (require.main !== module) module.exports = { run, sandbox }
@@ -101,6 +101,7 @@ for (cfg.city of [0,1]) for(cfg.origin of [0,1,2]){
   }
   const trip=createGame()
   assert.equal(trip.x,path[0][0]*160+3.5)
+  if(cfg.city===1&&cfg.mission===1)assert(trip.path.every(p=>Math.hypot(p.x+320,p.z-320)>6.44),'GPS crosses the HI fountain')
   trip.auto=true
   for(let f=0;f<=trip.limit*60&&!trip.done;f++)step(trip,1/60)
   assert(trip.done&&!trip.failed&&trip.usedAssist,'rute '+[cfg.city,cfg.origin,cfg.mission])
@@ -108,5 +109,18 @@ for (cfg.city of [0,1]) for(cfg.origin of [0,1,2]){
  }
 }
 const timeout=createGame();timeout.time=timeout.limit;step(timeout,1/60);assert(timeout.failed&&timeout.done)
+cfg.timed=false;cfg.mission=0
+function braking(rain){
+ cfg.rain=rain
+ const car=createGame();car.v=14;car.traffic=[];keys[' ']=true
+ for(let i=0;i<200&&car.v>0;i++)step(car,1/60)
+ keys[' ']=false
+ return car.z-38
+}
+assert(braking(true)>braking(false)*1.25,'Wet road braking distance')
+menu();startGame();skipIntro();game.done=true;frame(last+20)
+assert(game.arriving&&game.intro===0);frame(last+20);skipIntro();frame(last+20)
+assert(game.arrived&&paused)
+console.log('Wet braking and arrival OK')
 console.log('30 timed routes, rain, timeout OK')
 console.log('13 vehicles, 10 role/route scenarios, four cameras. Logic and geometry only.');`)

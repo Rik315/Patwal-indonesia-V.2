@@ -18,6 +18,13 @@
       <button onclick="skipIntro()">Lewati ›</button>
     </div>
     <button id="back" hidden onclick="cinema()">‹ Kembali</button>
+    <nav id="gallery" hidden aria-label="Galeri 3D">
+      <button onclick="tour(-1)" aria-label="Sebelumnya">‹</button><b id="photoTitle"></b>
+      <button onclick="tour(1)" aria-label="Berikutnya">›</button>
+      <button id="angles" onclick="rotatePhoto()">Sudut</button>
+      <button onclick="showPhoto(13)">Kota</button>
+      <button onclick="showPhoto(0)">Armada</button>
+    </nav>
     <section id="hud" hidden>
       <div id="gps">
         <canvas id="map" width="320" height="320"></canvas><b id="street"></b><small id="nav"></small

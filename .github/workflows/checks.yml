@@ -21,4 +21,13 @@ jobs:
           pid=$!
           trap "kill $pid" EXIT
           curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:4178/ > /dev/null
-          npm run test:browser
+          SHOTS=screenshots npm run test:browser
+          PHOTOS=0,6,9,13,14,15,18 WIDTH=1000 npm run gallery
+      - name: Simpan tangkapan layar game
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patwal-preview
+          path: screenshots/*.jpg
+          retention-days: 14
+          if-no-files-found: warn

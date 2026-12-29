@@ -61,3 +61,13 @@ Peringkat menampilkan satu hasil manual terbaik per pemain setelah filter, 20 pe
 - React, TypeScript, Tailwind dan Vite menangani menu. React Three Fiber menangani pratinjau pejabat. Three.js menangani dunia dan kendaraan, Rapier memeriksa kontak kendaraan. Suara dialog bergantung pada dukungan bahasa Indonesia di perangkat.
 - Peta Jakarta dan Kota Bekasi memakai koridor pendek dan ikon kota yang disederhanakan. Bentuk jalan, jarak dan tata letak bukan peta navigasi. Model 3D, ekspresi, animasi naik mobil, fisika, dan perilaku lalu lintas masih berupa simulasi sederhana.
 - Untuk pengujian terbatas. Server memvalidasi tiket sekali pakai dan rentang nilai, tetapi hasil permainan berasal dari klien. Belum ada akun lintas perangkat atau verifikasi anticheat untuk kompetisi publik.
+
+## Galeri 3D dan pengujian visual
+
+Dari menu utama tekan **Galeri 3D**. Tombol **Armada** menampilkan 13 kendaraan, **Sudut** beralih antara tampak depan serong, samping dan belakang serong. Tombol **Kota** membuka sepuluh sudut pandang Jakarta dan Bekasi. Gunakan panah untuk berpindah, lalu **Kembali** untuk kembali ke setelan misi. Galeri memotret dunia yang sama dengan permainan tanpa lalu lintas misi.
+
+- Di Jakarta, coba berangkat dari Istana Merdeka ke Bundaran HI. Jalur GPS berbelok mengitari kolam. Di Bekasi, coba koridor Ahmad Yani, kawasan Stadion Patriot dan arah Summarecon.
+- Coba pengaturan Sore, Hujan, grafis High atau Ultra untuk melihat pantulan permukaan jalan. Beralih ke kamera kokpit untuk memeriksa jarum instrumen dan penyeka kaca mobil. Pengaturan lebih rendah mengurangi jumlah tetesan hujan dan menonaktifkan pantulan planar.
+- Pantau putaran mesin, perpindahan gigi, gerak suspensi, lampu rem dan jarak pengereman. Lihat animasi penumpang di awal dan akhir misi. Karakter dan bentuk kendaraan masih interpretasi 3D bergaya simulasi. Sejumlah kendaraan berbagi konstruksi dasar.
+- Model Monas, Istana Merdeka, piramida Summarecon dan tugu bambu dibuat dari sumber orisinal di tools/landmarks.mjs. Skrip predev dan prebuild menghasilkan empat GLB lokal. Model lain, termasuk kendaraan, dibangun di Three.js saat bermain. Seluruh pemandangan merupakan rekonstruksi artistik ringkas.
+- Untuk mereproduksi 49 gambar, jalankan server produksi pada port 4178. Di terminal kedua tetapkan CHROME_BIN bila perlu lalu jalankan `npm run gallery`. Hasil masuk ke screenshots. PHOTOS dapat berisi nomor gambar dipisah koma, misalnya `0,0-1,0-2,13`. Gunakan WIDTH untuk mengubah lebar. GitHub Actions juga menyimpan beberapa contoh dalam artefak patwal-preview selama 14 hari.

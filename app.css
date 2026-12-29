@@ -834,3 +834,63 @@ td:nth-child(2) {
     font-size: 20px;
   }
 }
+#gallery {
+  position: fixed;
+  bottom: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #081421e6;
+  border: 1px solid #ffffff36;
+  border-radius: 19px;
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 97vw;
+  width: max-content;
+  box-shadow: 0 6px 35px #07101a42;
+}
+#gallery button {
+  background: #24364c;
+  padding: 12px 15px;
+  border-radius: 13px;
+  cursor: pointer;
+}
+#gallery button:hover {
+  background: #3d5069;
+}
+#gallery #photoTitle {
+  font-size: 14px;
+  padding: 0 12px;
+  text-align: center;
+}
+#gallery #angles {
+  background: #ffd04e;
+  color: #141f2a;
+}
+#app,
+#showroom {
+  pointer-events: none;
+}
+#app button,
+#app .sheet {
+  pointer-events: auto;
+}
+@media (max-width: 920px) {
+  .sceneBar {
+    gap: 4px;
+  }
+  .sceneBar button {
+    font-size: 11px;
+    padding: 8px;
+  }
+  #gallery #photoTitle {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+  #gallery button {
+    padding: 10px;
+    font-size: 12px;
+  }
+}

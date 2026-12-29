@@ -39,6 +39,7 @@ declare module 'virtual:patwal' {
   export function menu(): void
   export function startGame(): void
   export function full(): void
+  export function tour():void
   export function cinema(): void
   export function save(): void
 }

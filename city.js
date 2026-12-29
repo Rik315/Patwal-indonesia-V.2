@@ -5,7 +5,7 @@ const hemi = new T.HemisphereLight(0xe1efff, 0xa8a098, 2),
   sun = new T.DirectionalLight(0xfff0d7, 2.3)
 scene.add(hemi, sun, sun.target)
 sun.castShadow = true
-sun.shadow.mapSize.set(1536, 1536)
+sun.shadow.mapSize.set(2048, 2048)
 Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 29, bottom: -29, near: 1, far: 159 })
 sun.shadow.normalBias = 0.025
 sun.shadow.bias = -0.00022
@@ -87,14 +87,17 @@ function weather() {
   sky.material.needsUpdate = true
   scene.fog = new T.FogExp2(
     [0xc9deed, 0xf2c298, 0x212d47, 0xffdfb3][i],
-    cfg.rain ? 0.012 : [0.0057, 0.007, 0.009, 0.007][i],
+    cfg.rain ? 0.0082 : [0.0038, 0.0051, 0.0067, 0.0054][i],
   )
   sun.color.set([0xffefd9, 0xffb26d, 0x98bcff, 0xffdfa8][i])
   sun.intensity = [2.45, 2.24, 0.42, 1.6][i]
-  hemi.intensity = [2.05, 1.58, 0.67, 1.93][i]
+  hemi.intensity = [1.73, 1.49, 0.59, 1.68][i]
+  if (cfg.rain) sun.intensity *= 0.46
   asphalt.specular.set(cfg.rain ? 0x999999 : 0x222222)
   asphalt.shininess = cfg.rain ? 31 : 8
   $('rain').hidden = !cfg.rain
+  if (wetRoad) wetRoad.visible = cfg.rain && cfg.quality >= 2
+  asphalt.color.set(cfg.rain ? 0x939da6 : 0xffffff)
   for (let m of windows) m.emissiveIntensity = i === 2 ? 0.84 : 0.045
 }
 const storeNames = [
@@ -150,22 +153,6 @@ const walls = storeNames.map((name, i) => {
     c.fillText(name, 256, 289, 465)
   })
   let m = new T.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map })
-  windows.push(m)
-  return m
-})
-const towers = [0, 1, 2].map((i) => {
-  let map = paint(256, 512, (c) => {
-    c.fillStyle = ['#435a68', '#8c897d', '#525d6b'][i]
-    c.fillRect(0, 0, 256, 512)
-    for (let j = 0; j < 16; j++)
-      for (let k = 0; k < 7; k++) {
-        c.fillStyle = random() < 0.12 ? '#c6b284' : random() < 0.7 ? '#203646' : '#728995'
-        c.fillRect(4 + 36 * k, j * 32 + 5, 32, 21)
-        c.fillStyle = '#fffa'
-        c.fillRect(4 + 36 * k, j * 32 + 5, 32, 1)
-      }
-  })
-  let m = new T.MeshLambertMaterial({ map, emissive: 0xffdaaa, emissiveMap: map })
   windows.push(m)
   return m
 })
@@ -270,40 +257,26 @@ function makeBlock(i, j) {
       for (let s of [-1, 1])
         for (let k = -8; k <= 8; k++) box(edge, roadWhite, s * 68, 0.013, d + 9 + k, 2.8, 0.009, 0.52)
     }
-    for (let k = -58; k < 70; k += 24)
-      makeTree(edge, k, d - 2.25, (i + j + t) % 3 === 0 || (i === 0 && j === 0))
+    for (let k = -58; k < 70; k += openLot(i, j) ? 40 : 24)
+      if (!(j === 0 && t === 3 && Math.abs(k + 42) < 26))
+        makeTree(edge, k, d - 2.25, (i + j + t) % 3 === 0 || (i === 0 && j === 0))
     for (let k = -41; k <= 42; k += 42) {
+      if (j === 0 && t === 3 && k === -41) continue
       cyl(edge, 0x414a50, k, 3.8, d - 0.74, 0.096, 7.6)
       rod(edge, 0x414a50, [k, 7.46, d - 0.74], [k, 8, d + 1.85], 0.074)
       box(edge, led, k, 7.92, d + 1.79, 0.49, 0.12, 1.04)
     }
-    if (i === 0 && j === 0 && t === 3) {
-      // A landscaped forecourt opposite the starting lane.
-      for (let k = -56; k <= 56; k += 8) {
-        box(edge, 0x3a631b, k, 0.53, d - 4.6, 7.95, 0.79, 1.47)
-        for (let b = 0; b < 6; b++)
-          shape(edge, new T.PlaneGeometry(2.8, 1.7), leaf, k - 3 + b * 1.25, 0.86, d - 3.9)
-        for (let b = 0; b < 5; b++)
-          oval(
-            edge,
-            b % 2 ? 0xca2d44 : 0xffbe26,
-            k - 3 + b * 1.6,
-            0.98 + random() * 0.44,
-            d - 3.53,
-            0.13,
-            0.137,
-            0.11,
-          )
-        makeTree(edge, k, d - 11, false)
-      }
-      for (let k = -48; k <= 48; k += 24) {
-        cyl(edge, alloy, k, 4.1, d - 5.6, 0.043, 8.2)
-        box(edge, 0xdc182c, k + 1.2, 7.82, d - 5.6, 2.4, 0.66, 0.045)
-        box(edge, 0xffffff, k + 1.2, 7.16, d - 5.6, 2.4, 0.66, 0.045)
+    if (openLot(i, j)) {
+      for (let k = -61; k < 68; k += 4) box(edge, 0xd6a246, k, 0.163, d - 1.1, 3.94, 0.029, 0.28)
+      if (j === 0 && t === 3) {
+        for (let x of [-64, 4]) {
+          box(edge, 0x42632d, x, 0.58, d - 4.95, 36, 0.84, 1.4)
+          for (let b = -17; b < 18; b += 1.5)
+            shape(edge, new T.PlaneGeometry(2.9, 1.86), leaf, x + b, 0.87, d - 4.4)
+        }
       }
       continue
     }
-    if ((i === -1 || i === 0 || i === 1) && j === 0 && t === 3) continue
     for (let k = -49; k <= 49; k += 14) {
       let tall = 7.6 + random() * 3.5
       box(edge, walls[Math.floor(random() * walls.length)], k, tall / 2 + 0.17, d - 13, 13.91, tall, 13)
@@ -311,8 +284,6 @@ function makeBlock(i, j) {
       box(edge, 0x42454a, k, tall * 0.39, d - 5.87, 14, 0.175, 1.71)
     }
   }
-  for (let k = 0; k < 6; k++)
-    box(p, towers[k % 3], ((k % 3) - 1) * 33, 0, Math.floor(k / 3) * 54 - 27, 27, 35 + random() * 105, 29)
   bake(p)
   blocks.push(p)
 }
@@ -338,6 +309,7 @@ function buildCity() {
       }
     }
   buildDistricts()
+  window.cityAssets = Promise.all(wantedModels)
   weather()
 }
 function green(i, j, k, time) {
@@ -345,7 +317,8 @@ function green(i, j, k, time) {
 }
 function updateCity(x, z, time) {
   sky.position.copy(cam.position)
-  sun.position.set(x + 36, cfg.sky === 1 ? 22 : 64, z + 31)
+  rainfall(time)
+  sun.position.set(x - 33, cfg.sky === 1 ? 22 : 57, z - 34)
   sun.target.position.set(x, 0, z)
   for (let p of blocks)
     p.visible = Math.hypot(p.position.x - x, p.position.z - z) < [204, 256, 312, 365][cfg.quality]
@@ -368,4 +341,75 @@ function updateCity(x, z, time) {
       w.leg.rotation.x = w.s * 0.38 * sin(time * 7)
     }
   }
+}
+// A single low-resolution planar reflection for wet asphalt. Restrict its coverage
+// with a tileable noise mask in world coordinates so puddles stay fixed on the road.
+function makeWetRoad() {
+  if (typeof Reflector === 'undefined') return null
+  const plane = new Reflector(new T.PlaneGeometry(1260, 1260), {
+    textureWidth: 512,
+    textureHeight: 288,
+    multisample: 0,
+    clipBias: 0.001,
+  })
+  plane.rotation.x = -pi / 2
+  plane.position.y = 0.004
+  plane.material.transparent = true
+  plane.material.depthWrite = false
+  plane.material.vertexShader =
+    'varying vec2 worldXZ;\n' +
+    plane.material.vertexShader.replace(
+      'vUv = textureMatrix',
+      'worldXZ = (modelMatrix*vec4(position,1.0)).xz; vUv = textureMatrix',
+    )
+  plane.material.fragmentShader =
+    'varying vec2 worldXZ;\n' +
+    plane.material.fragmentShader
+      .replace(
+        'vec4 base = texture2DProj( tDiffuse, vUv );',
+        `
+ vec2 p=worldXZ;
+ float t = sin(p.x*1.8+sin(p.y*1.1))+sin(p.y*2.3+p.x*3.5)+0.6*cos(p.y*3.2-p.x*2.5);
+ vec2 q=vUv.xy/vUv.w+vec2(sin(p.y*91.0)*0.001,t*.002);
+ vec4 base=texture2D(tDiffuse,q);`,
+      )
+      .replace(
+        'vec4( blendOverlay( base.rgb, color ), 1.0 )',
+        'vec4(base.rgb,.075+.32*smoothstep(1.22,2.6,t))',
+      )
+  scene.add(plane)
+  return plane
+}
+const wetRoad = makeWetRoad()
+const drops = (() => {
+  const geo = new T.BufferGeometry(),
+    a = []
+  for (let i = 0; i < 1100; i++) {
+    let x = random() * 39 - 19.5,
+      y = random() * 14,
+      z = random() * 39 - 19.5
+    a.push(x, y, z, x + 0.048, y + 0.45, z - 0.035)
+  }
+  geo.setAttribute('position', new T.Float32BufferAttribute(a, 3))
+  const streaks = new T.LineSegments(
+    geo,
+    new T.LineBasicMaterial({ color: 0xc5e1ff, transparent: true, opacity: 0.37, depthWrite: false }),
+  )
+  streaks.frustumCulled = false
+  scene.add(streaks)
+  return streaks
+})()
+function rainfall(time) {
+  drops.visible = cfg.rain
+  if (!cfg.rain) return
+  drops.position.set(cam.position.x, cam.position.y - 3, cam.position.z)
+  const a = drops.geometry.attributes.position
+  const n = [210, 440, 760, 1100][cfg.quality]
+  drops.geometry.setDrawRange(0, n * 2)
+  for (let i = 0; i < n; i++) {
+    const y = (((i * 3.6703 - time * 17) % 14) + 14) % 14
+    a.setY(i * 2, y)
+    a.setY(i * 2 + 1, y + 0.45)
+  }
+  a.needsUpdate = true
 }

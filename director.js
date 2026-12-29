@@ -8,9 +8,9 @@ const streets = [
   [
     ['Jl. Medan Merdeka Utara', 'Jl. Imam Bonjol', 'Jl. Gatot Subroto', 'Jl. Diponegoro', 'Jl. Asia Afrika'],
     [
-      'Jl. MH Thamrin',
       'Jl. Jenderal Sudirman',
       'Jl. HR Rasuna Said',
+      'Jl. MH Thamrin',
       'Jl. Gatot Subroto',
       'Jl. Medan Merdeka Barat',
     ],
@@ -26,12 +26,15 @@ function buildDistricts() {
     districts.push(region)
     for (let x = -2; x <= 2; x++)
       for (let z = -1; z <= 3; z++) {
+        if (j === 1 && x === -2 && z === 2) continue
         const text = streets[j][1][x + 2]
+        cyl(region, 0x4e555a, x * block + 9.22, 3.76, z * block - 10, 0.113, 7.52)
+        box(region, 0x50565c, x * block + 5, 6.46, z * block - 9.89, 8.5, 0.16, 0.16)
         sign(
           region,
           '↑ ' + text.toUpperCase(),
           x * block + 3.4,
-          6.13,
+          6.64,
           z * block - 10,
           7.2,
           1.44,
@@ -40,29 +43,14 @@ function buildDistricts() {
           pi,
         )
       }
-    for (let i = 0; i < 3; i++) {
-      let p = group(region, (j ? [0, -1, 1] : [0, 1, -1])[i] * block, 0, 38)
-      venues.push(p)
-      const wall = i === 1 ? 0x94745a : 0xeae3d2
-      box(p, wall, 15, 5, 0, 9, 10, 22)
-      box(p, glass, 10.41, 2.2, 0, 0.33, 4.4, 5)
-      box(p, wall, 9.47, 4.52, 0, 6, 0.38, 16)
-      for (let d of [-6, -3, 3, 6]) {
-        cyl(p, wall, 8.84, 2.29, d, 0.245, 4.58)
-        box(p, glass, 10.42, 7, d, 0.18, 2.67, 1.3)
-      }
-      sign(p, origins[j][i].toUpperCase(), 7.12, 4.71, 0, 9.9, 1.24, '#fff1c3', '#193142', -pi / 2)
-      if (j && i === 0) {
-        let roof = cyl(p, 0xede4d1, 10.62, 5.52, 0, 5, 1.45)
-        roof.scale.z *= 1.87
-      } else box(p, 0x352f2d, 14, 10.12, 0, 10, 0.24, 23)
-    }
+    downtown(region, j)
     for (let i of [0, 1, 2, 4]) {
       let [a, b] = cityRoutes[i][1].at(-1),
         p = group(region, (j ? -a : a) * block, 0, b * block)
       for (let rot = 0; rot < 4; rot++) {
         const edge = group(p)
         edge.rotation.y = (rot * pi) / 2
+        for (let side of [-1, 1]) cyl(edge, alloy, 15.9 + side * 4.43, 3, 10.16, 0.09, 6)
         sign(
           edge,
           destinations[j][i].toUpperCase(),
@@ -76,34 +64,6 @@ function buildDistricts() {
           pi,
         )
       }
-    }
-    if (j) {
-      const monument = group(region, 133, 0, 290)
-      box(monument, 0xebe3cf, 0, 7, 0, 24, 14, 24)
-      box(monument, roadWhite, 0, 15, 0, 28, 2, 28)
-      shape(monument, new T.CylinderGeometry(2, 4, 62, 4), roadWhite, 0, 46, 0).rotation.y = 0.785
-      box(monument, roadWhite, 0, 78, 0, 12, 4, 12)
-      oval(monument, lit(0xffbe2e), 0, 85, 0, 2, 6, 2)
-      const plaza = group(region, -320, 0, 320)
-      cyl(plaza, 0x3c969f, 0, 0.13, 0, 3.1, 0.26)
-      box(plaza, 0x5d5246, 0, 3.2, 0, 1, 6.4, 1)
-      for (let d of [-1, 1]) {
-        let statue = buildPerson(0)
-        statue.scale.setScalar(1.5)
-        add(plaza, statue, d * 0.5, 6.3, 0)
-        statue.getObjectByName('hand').rotation.z = 2.8
-      }
-    } else {
-      const bridge = group(region, 320, 0, 449)
-      box(bridge, 0xdddde3, 0, 6.73, 0, 128, 0.81, 12)
-      for (let x = -55; x <= 55; x += 22) for (let z of [-5, 5]) cyl(bridge, 0x888b92, x, 3.2, z, 0.78, 6.4)
-      sign(bridge, 'SUMMARECON BEKASI', 0, 7.3, -6.1, 19, 2, 'white', '#12695b', pi)
-      const stadium = group(region, -126, 0, 270)
-      for (let i = 0; i < 6; i++) {
-        let ring = cyl(stadium, i % 2 ? 0xe8e6e5 : 0x224f97, 0, 5 + i * 3, 0, 22 + i, 3.1)
-        ring.scale.z *= 1.19
-      }
-      sign(stadium, 'STADION PATRIOT', 0, 17, 33, 21, 3)
     }
   }
 }
@@ -165,27 +125,43 @@ function skipIntro() {
   $('hud').hidden = false
   last = performance.now()
   clearKeys()
+  if (g.arriving) {
+    g.arrived = true
+    g.arriving = false
+    return
+  }
   notify(g.pat ? 'Buka jalur, kami mengikuti.' : 'Rombongan siap. Ikuti pengawal.', 'Radio')
 }
 function opening(g, dt) {
   g.intro += dt
-  let t = g.intro,
-    x = g.x,
-    z = g.z - (g.pat ? 11 : 0)
-  car.position.set(x, 0, g.z)
-  car.rotation.set(0, 0, 0)
-  for (let a of [...g.convoy, ...g.traffic]) {
+  const t = g.arriving ? 5.65 - g.intro : g.intro
+  car.position.set(g.x, 0, g.z)
+  car.rotation.set(0, g.h, 0)
+  for (const a of [...g.convoy, ...g.traffic]) {
     a.mesh.position.set(a.x, 0, a.z)
     a.mesh.rotation.y = a.h
   }
-  g.guard.position.set(x + 2.25, 0, z + 1.45)
-  g.guard.rotation.y = pi
+  const { x, z } = g.entry.position,
+    heading = g.entry.rotation.y
+  const local = (dx, y, dz) =>
+    V(x + dx * cos(heading) + dz * sin(heading), y, z - dx * sin(heading) + dz * cos(heading))
+  g.guard.position.copy(local(2.25, 0, 1.45))
+  g.guard.rotation.y = heading + pi
   g.guard.getObjectByName('hand').rotation.z = clamp(t * 3, 0, 1) * 2.65 * clamp(5 - t, 0, 1)
-  g.person.position.set(x + 4.85 - clamp(t / 3.9, 0, 1) * 4.13, -clamp(t - 3.7, 0, 0.68), z - 0.73)
-  g.person.rotation.y = -pi / 2
-  g.person.visible = t < 4.05
-  for (let k of ['leftFoot', 'rightFoot'])
-    g.person.getObjectByName(k).rotation.x = (k === 'leftFoot' ? 1 : -1) * sin(t * 9) * 0.36
+  const crouch = clamp((t - 3.45) / 0.63, 0, 1)
+  g.person.position.copy(
+    local(5.05 - clamp(t / 4.04, 0, 1) * 4.49, -0.44 * crouch + 0.028 * Math.abs(sin(t * 9)), -0.73),
+  )
+  g.person.rotation.set(crouch * 0.38, heading + (g.arriving ? pi / 2 : -pi / 2), 0, 'YXZ')
+  g.person.visible = t < 4.06
+  for (const [leg, arm, s] of [
+    ['leftFoot', 'hand', 1],
+    ['rightFoot', 'arm', -1],
+  ]) {
+    const stride = s * sin(t * 8.7) * 0.425 * (1 - crouch)
+    g.person.getObjectByName(leg).rotation.x = stride - crouch * 0.64
+    g.person.getObjectByName(arm).rotation.x = -stride * 0.73
+  }
   if (g.door) {
     g.door.visible = t < 4.89
     g.door.rotation.y = -1.25 * clamp((t - 1.55) * 1.8, 0, 1) * clamp((4.89 - t) * 1.46, 0, 1)
@@ -197,21 +173,19 @@ function opening(g, dt) {
         ? (emergency() ? unit() : people[cfg.vip][0]) + ' menuju ' + missions[cfg.mission][0]
         : 'Radio • Seluruh unit siap bergerak'
   cam.fov = cam.aspect < 1 ? 83 : 51
-  cam.position.set(x + 4.76, 2.08, z - 6.13 + t * 0.25)
-  cam.lookAt(x + 1.47, 1, z)
+  if (g.arriving) $('cue').textContent = 'Tiba di ' + missions[cfg.mission][0] + ' • ' + cities[cfg.city]
+  cam.position.copy(local(4.76, 2.08, -6.13 + t * 0.25))
+  cam.lookAt(local(1.47, 1, 0))
   cam.updateProjectionMatrix()
   updateCity(x, z, t)
-  if (t > 5.65) skipIntro()
+  if (g.intro > 5.65) skipIntro()
 }
 const formatTime = (t) => [Math.floor(t / 60), Math.floor(t % 60)].map((i) => ('0' + i).slice(-2)).join(':')
 function instruments(g) {
   $('street').textContent = roadName(g)
   $('wallet').textContent = 'Rp ' + fmt(cfg.cash)
   $('gear').textContent =
-    (g.v < 0 ? 'R' : g.v < 0.1 ? 'N' : 'D' + Math.min(8, 1 + Math.floor(g.v / 6))) +
-    ' · ' +
-    Math.round(800 + Math.abs(g.v % 6) * 547) +
-    ' rpm'
+    (typeof g.gear === 'number' ? 'D' + g.gear : g.gear || 'N') + ' · ' + Math.round(g.rpm || 850) + ' rpm'
   $('progress').value = g.free ? 0 : clamp((g.s - 38) / (g.len - 38), 0, 1)
   $('time').textContent = formatTime(cfg.timed && !g.free ? Math.max(0, g.limit - g.time) : g.time)
   $('comfort').value = g.comfort

@@ -8,7 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4178",
     "start": "node server.cjs",
-    "test:browser": "node test/browser.cjs"
+    "test:browser": "node test/browser.cjs",
+    "assets": "node tools/landmarks.mjs",
+    "prebuild": "npm run assets",
+    "predev": "npm run assets",
+    "gallery": "node test/gallery.cjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",

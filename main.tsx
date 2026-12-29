@@ -10,6 +10,7 @@ import {
   plate,
   startGame,
   cinema,
+  tour,
   full,
   missions,
   emergency,
@@ -340,6 +341,7 @@ function App() {
       </div>
       <div className="sceneBar">
         <button onClick={cinema}>◉ &nbsp; Sinematik</button>
+        <button onClick={() => tour()}>Galeri 3D</button>
         <button onClick={full}>⛶ &nbsp; Layar penuh</button>
       </div>
       <section className={'sheet ' + (page >= 0 ? 'open' : '')} id="sheet">
