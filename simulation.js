@@ -2,6 +2,12 @@
 const keys = {},
   angle = (d) => Math.atan2(sin(d), cos(d)),
   move = (n, v, d) => n + clamp(v - n, -d, d)
+// Offset the approach lane on each side of the HI fountain. Same curve for GPS and traffic.
+function aroundHI(vertical, axis, pos, offset) {
+  if (!cfg.city || axis !== (vertical ? -320 : 320)) return offset
+  const d = Math.abs(pos - (vertical ? 320 : -320))
+  return d >= 29 ? offset : offset + Math.max(0, 7.34 - offset) * (0.5 + 0.5 * cos((pi * d) / 29))
+}
 function route(nodes) {
   const pts = [V(nodes[0][0] * block + 3.5, 0, 0)]
   for (let i = 1; i < nodes.length; i++) {
@@ -19,7 +25,7 @@ function route(nodes) {
       to = end.clone().add(V(b * 3.5 + a * 13, 0, -a * 3.5 + b * 13))
     pts.push(from)
     let joint = end.clone().add(V((dz + b) * 3.5, 0, -(dx + a) * 3.5))
-    if (dx === a && dz === b) joint = end
+    if (dx === a && dz === b) joint = end.clone().add(V(dz * 3.5, 0, -dx * 3.5))
     pts.push(...new T.QuadraticBezierCurve3(from, joint, to).getPoints(15).slice(1))
   }
   let path = [pts[0]]
@@ -27,6 +33,10 @@ function route(nodes) {
     let n = Math.ceil(dist(pts[i - 1], pts[i]))
     for (let j = 1; j <= n; j++) path.push(pts[i - 1].clone().lerp(pts[i], j / n))
   }
+  if (cfg.city)
+    for (const pt of path) {
+      if (Math.abs(pt.x + 316.5) < 0.001) pt.x = -320 + aroundHI(true, -320, pt.z, 3.5)
+    }
   let len = path.length - 1
   function at(s) {
     s = clamp(s, 0, len)
@@ -167,7 +177,10 @@ function trafficStep(g, dt) {
         gap > 0 &&
         gap < 18
       )
-        target = Math.min(target, Math.max(0, gap - 8))
+        target = Math.min(
+          target,
+          Math.max(0, b.v + (gap - (a.spec[2] + b.spec[2]) * 0.5 - 1.65 - a.v * 0.77) * 0.8),
+        )
     }
     if (a.x !== undefined) {
       let dx = g.x - a.x,
@@ -175,15 +188,44 @@ function trafficStep(g, dt) {
         front = (a.vertical ? dz : dx) * a.sign
       if (front > 0 && front < 12 && Math.abs(a.vertical ? dx : dz) < 2.5) target = 0
     }
-    a.offset = move(a.offset, near ? (a.lane > 5 ? 7.67 : 5.45) : a.lane || 3.5, dt * 2.1)
-    a.v = move(a.v, target, dt * 5)
+    // Motorcycles may use the open gap alongside a queue. Yield before merging.
+    const bike = a.spec[1] === 'bike'
+    let lane = near ? (a.lane > 5 ? 7.67 : 5.45) : a.lane || 3.5
+    if (bike && !near && a.offset < 5 && target < 3 && q > 24) {
+      if (
+        !g.traffic.some(
+          (b) =>
+            b !== a &&
+            b.vertical === a.vertical &&
+            b.axis === a.axis &&
+            b.sign === a.sign &&
+            b.offset < 2.8 &&
+            Math.abs(b.pos - a.pos) < 9,
+        )
+      ) {
+        a.filterUntil = g.time + 3.4
+      }
+    }
+    if (bike && !near && g.time < a.filterUntil && q > 22) {
+      if (a.offset < 1.7) target = Math.max(4, target)
+    }
+    a.offset = move(a.offset, lane, dt * (bike ? 2.7 : 1.96))
+    const slowing = target < a.v
+    a.braking = target < a.v - 0.55
+    a.v = move(a.v, target, dt * (slowing ? 5.2 : bike ? 3.7 : 2.3))
     a.pos += dt * a.v * a.sign
     a.travel = (a.travel || 0) + dt * a.v
     let low = a.vertical ? -300 : -460
     if (a.pos > low + 920) a.pos = low
     if (a.pos < low) a.pos = low + 920
-    a.x = a.vertical ? a.axis + a.sign * a.offset : a.pos
-    a.z = a.vertical ? a.pos : a.axis - a.sign * a.offset
+    let off = aroundHI(a.vertical, a.axis, a.pos, a.offset)
+    const prev = a.lastOffset ?? off
+    a.h =
+      (a.vertical ? (a.sign === 1 ? 0 : pi) : (a.sign * pi) / 2) +
+      clamp(Math.atan2(off - prev, Math.max(0.01, dt * a.v)), -0.22, 0.22)
+    a.lastOffset = off
+    a.x = a.vertical ? a.axis + a.sign * off : a.pos
+    a.z = a.vertical ? a.pos : a.axis - a.sign * off
     if (!g.auto && Math.abs(a.x - g.x) < 8 && Math.abs(a.z - g.z) < 8 && overlap(g, a)) impact(g)
   }
 }
@@ -271,6 +313,11 @@ function emergencyStep(g, dt) {
   } else {
     e.x += dt * 23 * sin(e.h)
     e.z += dt * 23 * cos(e.h)
+    e.travel = (e.travel || 0) + dt * 23
+    if (cfg.city && Math.abs(e.x + 320) < 9 && Math.abs(e.z - 320) < 31 && Math.abs(cos(e.h)) > 0.5)
+      e.x = -320 + cos(e.h) * aroundHI(true, -320, e.z, 1.23)
+    if (cfg.city && Math.abs(e.z - 320) < 9 && Math.abs(e.x + 320) < 31 && Math.abs(sin(e.h)) > 0.5)
+      e.z = 320 - sin(e.h) * aroundHI(false, 320, e.x, 1.23)
   }
   if (e.age > 20 || dist(e, g) > 145) {
     g.evac = null
@@ -301,12 +348,23 @@ function step(g, dt) {
     Object.assign(g, g.at(g.s))
     g.turn = angle(g.at(g.s + 4).h - g.h)
   } else {
-    g.v += dt * (gas ? (g.spec[1] === 'bike' ? 7 : 4.8) : 0)
-    if (brake) g.v = keys[' '] ? move(g.v, 0, dt * 10) : g.v - dt * (g.v > 0 ? (cfg.rain ? 6 : 10) : 3.3)
-    if (!gas && !brake) g.v = move(g.v, 0, dt * (0.96 + g.v * g.v * 0.002))
+    const speed = Math.abs(g.v),
+      bike = g.spec[1] === 'bike'
+    const traction = cfg.rain ? 0.68 : 1
+    const accel =
+      (bike ? 7.9 : g.spec[1] === 'sedan' ? 5.45 : 4.53) *
+      Math.max(0.21, 1 - ((speed * 3.6) / g.spec[5]) ** 2)
+    if (brake) {
+      if (keys[' '] || g.v > 0) g.v = move(g.v, 0, dt * 9.8 * traction)
+      else g.v -= dt * 3.1
+    } else if (gas) g.v += dt * accel * (cfg.rain ? 0.87 : 1)
+    else g.v = move(g.v, 0, dt * (0.86 + speed * speed * 0.0021))
     g.v = clamp(g.v, -5, g.spec[5] / 3.6)
-    g.turn = move(g.turn, steer, dt * 4.5)
-    let turnRate = ((g.turn * g.v) / (5.4 + Math.abs(g.v) * 0.64)) * (cfg.rain ? 0.82 : 1)
+    g.turn = move(g.turn, steer, dt * (steer ? 3.8 : 5.4))
+    const wheelbase = g.spec[2] * (bike ? 0.655 : (variants[g.spec[0]]?.[5] ?? 0.62))
+    const lock = (bike ? 0.36 : 0.51) / (1 + speed * 0.06)
+    const yawLimit = (8.7 * traction) / Math.max(1, speed)
+    let turnRate = clamp((Math.tan(g.turn * lock) * g.v) / wheelbase, -yawLimit, yawLimit)
     if (!steer && cfg.assist && g.v > 1) {
       let d = angle((Math.round(g.h / (pi / 2)) * pi) / 2 - g.h)
       if (Math.abs(d) < 0.19) turnRate += d * 2.35
@@ -317,6 +375,7 @@ function step(g, dt) {
     if (
       (Math.abs(x - Math.round(x / block) * block) > 8.1 &&
         Math.abs(z - Math.round(z / block) * block) > 8.1) ||
+      (cfg.city === 1 && Math.hypot(x + 320, z - 320) < 6.44) ||
       x < -465 ||
       x > 465 ||
       z < -305 ||
@@ -390,6 +449,21 @@ function step(g, dt) {
     }
     g.comment = g.time + (actor ? 8 + random() * 6 : 1.5)
   }
+  // Damped load transfer about the axles. Keep tyre contact patches on the road.
+  const lateral = (angle(g.h - (g.lastH ?? g.h)) * g.v) / dt
+  g.lastH = g.h
+  g.rollRate =
+    (g.rollRate || 0) +
+    dt * (clamp(lateral * 0.006, -0.065, 0.065) * 104 - (g.roll || 0) * 104 - (g.rollRate || 0) * 14)
+  g.roll = (g.roll || 0) + dt * g.rollRate
+  const top = g.spec[1] === 'bike' ? 11000 : 6500
+  const ratio = (Math.abs(g.v) * 3.6) / g.spec[5]
+  g.gear = g.v < -0.05 ? 'R' : g.v < 0.05 ? 'N' : 1 + Math.min(5, Math.floor(ratio * 6))
+  g.rpm = move(
+    g.rpm || 850,
+    Math.min(top, 850 + ((top - 900) * ratio * 6) / (typeof g.gear === 'number' ? g.gear : 1)),
+    dt * 5800,
+  )
   g.pitch = move(g.pitch || 0, clamp(((g.v - v0) / dt) * 0.004, -0.04, 0.028), dt * 0.12)
   g.score = clamp(g.score, 0, 100)
   g.comfort = clamp(g.comfort, 0, 100)

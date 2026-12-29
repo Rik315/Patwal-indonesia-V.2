@@ -187,13 +187,17 @@ function loft(p, m, profiles) {
         [-0.9, b],
         [-0.98, b + 0.07 * h],
         [-1, b + 0.25 * h],
-        [-0.99, b + 0.76 * h],
+        [-1.001, b + 0.48 * h],
+        [-0.988, b + 0.78 * h],
+        [-0.967, b + 0.86 * h],
         [-k, t - 0.04 * h],
         [-k * 0.86, t],
         [0, t + 0.026 * h],
         [k * 0.86, t],
         [k, t - 0.04 * h],
-        [0.99, b + 0.76 * h],
+        [0.967, b + 0.86 * h],
+        [0.988, b + 0.78 * h],
+        [1.001, b + 0.48 * h],
         [1, b + 0.25 * h],
         [0.98, b + 0.07 * h],
         [0.9, b],
@@ -220,16 +224,74 @@ function tire(p, x, y, z, r, w, detail, spokes = 7) {
   let h = group(p, x, y, z)
   h.name = 'axle'
   h.userData.radius = r
-  cyl(h, rubber, 0, 0, 0, r, w).rotation.z = pi / 2
-  cyl(h, alloy, 0, 0, 0, r * 0.67, w + 0.008).rotation.z = pi / 2
-  cyl(h, ink, 0, 0, 0, r * 0.6, w + 0.012).rotation.z = pi / 2
-  if (detail)
+  if (!detail) {
+    cyl(h, rubber, 0, 0, 0, r, w).rotation.z = pi / 2
+    cyl(h, alloy, 0, 0, 0, r * 0.65, w + 0.01).rotation.z = pi / 2
+    cyl(h, ink, 0, 0, 0, r * 0.54, w + 0.015).rotation.z = pi / 2
+    return h
+  }
+  // Rounded tread and sidewalls, machined rims, split spokes, brake rotors and lug nuts.
+  const bike = x === 0,
+    sides = bike ? [-1, 1] : [Math.sign(x)]
+  const profile = [
+    [0.63, -0.46],
+    [0.84, -0.51],
+    [0.944, -0.44],
+    [0.99, -0.34],
+    [1, -0.17],
+    [1, 0.17],
+    [0.99, 0.34],
+    [0.944, 0.44],
+    [0.84, 0.51],
+    [0.63, 0.46],
+  ]
+  const tyre = new T.LatheGeometry(
+    profile.map(([u, v]) => new T.Vector2(u * r, v * w)),
+    48,
+  )
+  shape(h, tyre, 0x1c1e21, 0, 0, 0).rotation.z = pi / 2
+  const ring = (col, offset, radius, width) => {
+    shape(h, new T.TorusGeometry(r * radius, width, 6, 48), col, offset, 0, 0).rotation.y = pi / 2
+  }
+  for (const u of [-0.22, 0, 0.22]) ring(0x111215, w * u, 0.998, 0.003)
+  if (!bike) cyl(h, ink, 0, 0, 0, r * 0.664, w * 0.76).rotation.z = pi / 2
+  for (const side of sides) {
+    const ox = w * side * 0.5
+    ring(0x2b2c30, ox, 0.79, 0.004)
+    ring(alloy, ox, 0.667, 0.012)
+    cyl(h, 0x606267, ox * 0.84, 0, 0, r * 0.458, 0.014).rotation.z = pi / 2
+    cyl(h, ink, ox * 0.93, 0, 0, r * 0.239, 0.018).rotation.z = pi / 2
     for (let j = 0; j < spokes; j++) {
-      let s = group(h)
-      s.rotation.x = (j * pi * 2) / spokes
-      box(s, alloy, 0, r * 0.3, 0, w + 0.02, r * 0.64, r * 0.105).rotation.x = 0.21
+      const arm = group(h)
+      arm.rotation.x = (j * 2 * pi) / spokes
+      for (const dir of [-1, 1]) {
+        const spoke = box(
+          arm,
+          j % 2 && spokes > 9 ? 0x91969c : alloy,
+          ox * 1.04,
+          0.39 * r,
+          dir * 0.036 * r,
+          0.028,
+          r * 0.54,
+          r * (bike ? 0.047 : 0.061),
+        )
+        spoke.rotation.x = dir * 0.112
+      }
     }
-  cyl(h, alloy, 0, 0, 0, r * 0.18, w + 0.033).rotation.z = pi / 2
+    cyl(h, alloy, ox * 1.1, 0, 0, r * 0.17, 0.039).rotation.z = pi / 2
+    cyl(h, ink, ox * 1.15, 0, 0, r * 0.074, 0.043).rotation.z = pi / 2
+    for (let k = 0; k < 5; k++)
+      cyl(
+        h,
+        ink,
+        ox * 1.15,
+        0.126 * r * cos((2 * pi * k) / 5),
+        0.126 * r * sin((2 * pi * k) / 5),
+        0.008,
+        0.04,
+      ).rotation.z = pi / 2
+  }
+  bake(h)
   return h
 }
 function rider(p, pol) {
@@ -246,6 +308,12 @@ function rider(p, pol) {
     oval(p, ink, s * 0.26, 0.36, 0.02, 0.1, 0.08, 0.17)
   }
   if (pol) {
+    for (let s of [-1, 1]) {
+      rod(p, 0x0753aa, [s * 0.244, 1.51, -0.041], [s * 0.271, 1.415, 0.028], 0.081)
+      oval(p, ink, s * 0.318, 1.241, 0.39, 0.066, 0.074, 0.088)
+      box(p, 0x164887, s * 0.16, 1.789, -0.047, 0.021, 0.044, 0.179)
+    }
+    sign(p, 'POLISI', 0, 1.39, -0.326, 0.357, 0.11, 'white', '#164894', pi)
     oval(p, 0xaccb2a, 0, 1.317, -0.129, 0.265, 0.316, 0.19)
     box(p, ink, 0, 1.144, -0.13, 0.445, 0.086, 0.354)
     for (let s of [-1, 1]) rod(p, roadWhite, [s * 0.153, 1.55, -0.247], [s * 0.159, 1.178, -0.279], 0.022)
@@ -254,7 +322,7 @@ function rider(p, pol) {
 }
 const models = new Map()
 function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, plateKind = pol ? 1 : 0) {
-  let key = [spec[0], pol, color, id, detail, plateKind].join('|')
+  let key = [spec[0], spec[1] === 'bus' ? cfg.city : 0, pol, color, id, detail, plateKind].join('|')
   if (models.has(key)) return models.get(key).clone()
   if (models.size >= 72) {
     let old = models.keys().next().value
@@ -288,6 +356,7 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
   ]
   root.userData.dynamic = detail
   const wheels = detail ? root : p
+  p.name = 'sprung'
   shadow(root, W * 1.75, L * 1.36)
   if (bike) {
     const boxer = name.startsWith('BMW'),
@@ -327,14 +396,43 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
       tire(wheels, 0, 0.338, s * 0.735, 0.338, 0.146, detail)
       rod(p, alloy, [s * 0.11, 0.32, 0.735], [s * 0.11, 1.27, 0.36], 0.036)
       rod(p, ink, [0, 0.35, -0.73], [0, 0.54, 0.09], 0.068)
-      box(p, body, s * 0.286, 0.77, -0.66, 0.213, 0.38, 0.53)
+      box(p, body, s * 0.286, 0.77, -0.66, 0.213, tracer ? 0.276 : 0.38, tour ? 0.612 : 0.53)
       box(p, pol ? 0x104bb5 : ink, s * 0.29, 0.78, -0.67, 0.22, 0.085, 0.54)
       rod(p, ink, [0, 1.17, 0.39], [0.36 * s, 1.23, 0.39], 0.03)
       oval(p, body, 0.36 * s, 1.24, 0.51, 0.101, 0.062, 0.09)
-      oval(p, led, 0.132 * s, 0.999, 0.808, 0.12, 0.059, 0.035)
+      if (detail) {
+        box(p, ink, 0.286 * s, 0.959, -0.66, 0.224, 0.037, 0.55)
+        box(p, alloy, 0.394 * s, 0.837, -0.67, 0.02, 0.047, 0.14)
+        rod(p, ink, [s * 0.28, 0.743, -0.21], [s * 0.24, 0.392, 0.385], 0.032)
+        rod(p, alloy, [s * 0.28, 0.591, 0.016], [s * 0.3, 0.632, 0.391], 0.021)
+        box(p, 0x103c84, s * 0.305, 0.882, 0.42, 0.038, 0.148, 0.459).rotation.x = -0.28
+        if (pol) sign(p, 'POLISI', s * 0.404, 0.769, -0.66, 0.464, 0.085, 'white', '#134387', (s * pi) / 2)
+        if (tracer) rod(p, 0xc78e35, [s * 0.138, 0.36, 0.717], [s * 0.138, 1.214, 0.41], 0.033)
+        else box(p, ink, s * 0.167, 0.984, 0.819, 0.259, 0.127, 0.041).rotation.z = s * (tour ? 0.31 : 0.04)
+        if (boxer)
+          for (let k of [-1, 1]) cyl(p, led, s * 0.17 + k * 0.05, 1, 0.859, 0.036, 0.032).rotation.x = pi / 2
+      }
     }
     oval(p, ink, 0, 0.58, 0, 0.24, 0.33, 0.45)
     oval(p, body, 0, 0.93, 0.22, 0.258, 0.24, 0.36)
+    if (detail)
+      for (let s of [-1, 1]) {
+        const flank = group(p, s * (boxer ? 0.331 : 0.276), 0.78, 0.334)
+        flank.rotation.x = tour ? 0.43 : 0.17
+        if (!tracer) {
+          oval(flank, body, 0, 0.071, 0, 0.077, 0.275, boxer ? 0.232 : 0.279)
+          for (let k = -1; k <= 1; k++)
+            box(flank, ink, s * 0.073, 0.038 + k * 0.051, 0.014, 0.018, 0.018, 0.193).rotation.x = -0.24
+          box(flank, 0x104db1, s * 0.067, 0.187, -0.03, 0.02, 0.046, 0.229).rotation.x = 0.21
+        } else {
+          box(flank, ink, 0, 0.032, -0.114, 0.067, 0.115, 0.39).rotation.x = -0.45
+          box(p, ink, s * 0.121, 1, 0.92, 0.224, 0.134, 0.085).rotation.z = -s * 0.33
+          box(p, led, s * 0.121, 1, 0.97, 0.187, 0.031, 0.024).rotation.z = -s * 0.33
+        }
+        rod(p, 0xc4c6c8, [s * 0.26, 0.309, -0.05], [s * 0.26, 0.753, -0.36], 0.026)
+        rod(p, ink, [s * 0.27, 0.63, -0.28], [s * 0.27, 0.55, -0.36], 0.049)
+        box(p, 0x1a2535, s * 0.317, 1.217, 0.399, 0.105, 0.091, 0.118)
+      }
     loft(p, body, [
       [0.17, 0.22, 0.71, 1.12],
       [0.48, W * (boxer ? 0.429 : 0.356), tracer ? 0.839 : 0.62, 1.195],
@@ -343,8 +441,16 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
     ])
     for (let s of [-1, 1]) {
       box(p, 0x1852ab, s * 0.253, 1.061, 0.712, 0.145, 0.092, 0.138).rotation.z = s * 0.34
-      box(p, led, s * 0.143, 1.001, 0.836, 0.177, 0.047, 0.033).rotation.z =
-        s * (tour ? 0.35 : tracer ? -0.36 : 0.09)
+      box(
+        p,
+        led,
+        s * 0.143,
+        boxer ? 0.958 : 1.001,
+        tracer ? 0.914 : 0.86,
+        0.177,
+        boxer ? 0.018 : 0.047,
+        0.033,
+      ).rotation.z = s * (tour ? 0.35 : tracer ? -0.36 : 0.09)
     }
     oval(
       p,
@@ -363,6 +469,14 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
       sign(p, 'PATWAL', 0, 1.07, -0.983, 0.45, 0.115, 'white', '#193e9d', pi)
       rod(p, ink, [0.224, 1, -0.8], [0.224, 1.8, -0.8], 0.014)
     }
+    if (detail) {
+      if (pol) sign(p, 'PATWAL', 0, 1.28, 0.654, 0.288, 0.072, 'white', '#193f8c')
+      for (let k of [-1, 1]) {
+        rod(p, ink, [k * 0.2, 1.17, 0.648], [k * (tracer ? 0.14 : 0.196), 1.36, 0.588], 0.013)
+        if (boxer) rod(p, alloy, [k * 0.39, 0.36, 0.017], [k * 0.398, 0.51, 0.39], 0.025)
+        if (tracer) rod(p, 0xc44c22, [k * 0.215, 0.91, -0.32], [k * 0.241, 0.617, 0.26], 0.032)
+      }
+    }
     rider(p, pol)
     if (id) sign(p, id, 0, 0.616, -0.96, 0.33, 0.112, plateFg, plateBg, pi)
   } else {
@@ -371,18 +485,24 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
       f = cowl,
       rear = back
     loft(p, body, [
-      [-l, w * 0.86, 0.39, base * 0.95],
+      [-l, w * (sedan ? 0.785 : 0.86), 0.35, base * 0.95],
+      [-l * 0.99, w * 0.92, 0.315, base * 0.982],
       [-l * 0.962, w * 0.975, 0.29, base],
       [-l * 0.805, w, 0.255, base * 1.012],
-      [l * cowl, w, 0.27, base],
+      [l * cowl, w, 0.25, base],
+      [l * Math.max(cowl + 0.001, 0.712), w, 0.259, base * (sedan ? 0.984 : 1)],
       [l * 0.875, w * (sedan ? 0.965 : 0.991), 0.295, base * (style === 'wing' ? 0.91 : 0.984)],
       [l * 0.98, w * 0.922, 0.343, base * 0.942],
       [l, w * 0.845, 0.415, base * 0.91],
     ])
+    const rearPillar = rear + (sedan ? 0.245 : 0.087)
     loft(p, glass, [
       [l * rear, w * 0.93, base * 0.955, base + 0.071],
-      [l * (rear + (sedan ? 0.245 : 0.087)), w * 0.955, base * 0.964, H * 0.946, 0.85],
+      [l * (rearPillar - 0.036), w * 0.942, base * 0.96, H * 0.911, 0.87],
+      [l * rearPillar, w * 0.955, base * 0.964, H * 0.946, 0.85],
+      [l * (rearPillar + 0.056), w * 0.958, base * 0.967, H * 0.958, 0.847],
       [l * (f - slope), w * 0.944, base * 0.96, H * 0.952, 0.84],
+      [l * (f - slope + 0.049), w * 0.937, base * 0.963, H * (sedan ? 0.916 : 0.899), 0.851],
       [l * f, w * 0.9, base * 0.966, base + 0.058],
     ])
     const z1 = rear + (sedan ? 0.245 : 0.087),
@@ -393,6 +513,28 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
       [z2 * l - 0.16, w * 0.825, H * 0.935, H * 0.99],
       [z2 * l + 0.04, w * 0.741, H * 0.934, H * 0.956],
     ])
+    if (bus || name === 'Angkot') {
+      const n = bus ? 7 : 4
+      for (let s of [-1, 1]) {
+        for (let j = 0; j < n; j++) {
+          const z = -l * 0.835 + ((j + 0.5) * L * 0.82) / n
+          box(p, glass, s * w * 0.978, H * 0.75, z, 0.071, 0.272 * H, (L * 0.773) / n)
+          box(p, alloy, s * w * 1.015, H * 0.819, z, 0.016, 0.019, (L * 0.773) / n)
+        }
+        sign(
+          p,
+          bus ? (cfg.city ? 'Transjakarta' : 'Trans Patriot') : 'ANGKOT',
+          s * (w + 0.026),
+          H * 0.413,
+          -0.4,
+          bus ? 2.88 : 1.19,
+          0.29,
+          'white',
+          '#174b87',
+          (s * pi) / 2,
+        )
+      }
+    }
     if (truck) box(p, body, 0, H * 0.654, -l * 0.292, W * 0.985, H * 0.725, L * 0.683)
     if (detail) {
       for (let t of [-1, 1]) {
@@ -426,11 +568,53 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
         rod(p, ink, [s * w * 0.989, base, z], [s * w * 0.904, H * 0.953, z], 0.069)
       box(p, ink, s * w * 0.985, 0.313, 0, 0.082, 0.108, L * 0.55)
       for (let z of [-0.99, 0.09]) box(p, alloy, s * w, base * 0.89, z, 0.037, 0.045, 0.218)
+      if (detail) {
+        const side = s * (w + 0.007)
+        for (const dz of [-l * 0.42, -0.018, l * 0.435]) {
+          rod(p, 0x222630, [side, base * 0.34, dz * 0.92], [side, base * 0.816, dz], 0.006)
+          rod(p, 0x222630, [side, base * 0.816, dz], [s * w * 0.96, base, dz], 0.007)
+        }
+        box(p, alloy, side, 0.381, 0.024, 0.022, 0.025, L * 0.506)
+        if (!sedan) {
+          box(p, ink, side, 0.278, 0, 0.18, 0.059, L * 0.499)
+          box(p, alloy, side + s * 0.088, 0.28, 0, 0.014, 0.026, L * 0.486)
+        }
+        for (let j of [-1, 1]) {
+          const trim = group(p, s * (w + 0.009), r, j * l * wheelbase)
+          const wide = style === 'armor' || style === 'utility'
+          const arc = shape(
+            trim,
+            new T.TorusGeometry(r * 1.14, wide ? 0.058 : 0.023, 7, 32, pi),
+            body,
+            0,
+            0,
+            0,
+          )
+          arc.rotation.y = pi / 2
+          if (wide) for (let k of [-1, 1]) box(trim, body, 0, -0.075, k * r * 1.14, 0.106, 0.196, 0.106)
+        }
+      }
       if (pol) {
         box(p, 0x0e45a4, s * w, 0.675, 0, 0.024, 0.285, L * 0.48)
         sign(p, 'POLISI', s * (w + 0.017), 0.68, 0, 1.04, 0.242, 'white', '#1140a1', (s * pi) / 2)
       }
-      if (rescue || van || bus)
+      if (pol && detail) {
+        for (let i = 0; i < 5; i++)
+          for (let j = 0; j < 2; j++)
+            box(
+              p,
+              (i + j) % 2 ? 0xddbb39 : 0x154698,
+              s * (w + 0.019),
+              0.575 + j * 0.098,
+              0.62 + i * 0.097,
+              0.012,
+              0.097,
+              0.097,
+            )
+        box(p, 0xf9c42e, s * (w + 0.017), 0.478, 0, 0.018, 0.034, L * 0.448)
+        box(p, 0x12346c, s * (w + 0.017), 0.432, 0, 0.018, 0.039, L * 0.443)
+      }
+      if (rescue || bus || name === 'Angkot')
         box(p, rescue ? 0xd32125 : 0xf4c121, w * s, base * 0.78, 0, 0.032, 0.112, L * 0.84)
       rod(
         p,
@@ -442,7 +626,7 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
       oval(p, body, s * (w + 0.128), base + 0.149, l * f - 0.23, 0.165, 0.084, 0.105)
       box(p, tail, w * s * 0.682, base * 0.8, -l * 0.989, w * 0.453, 0.144, 0.059).rotation.y = -s * 0.26
       box(p, led, s * w * 0.73, 0.447, l * 0.99, 0.123, 0.049, 0.054)
-      if (detail && !sedan)
+      if (detail && !sedan && style !== 'armor')
         rod(p, alloy, [s * w * 0.65, H + 0.027, z1 * l + 0.1], [s * w * 0.65, H + 0.027, z2 * l - 0.1], 0.027)
     }
     face(p, style, w, l, base, body, pol)
@@ -526,6 +710,11 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
       }
   }
   bake(p)
+  if (!detail && !bike) {
+    const light = box(root, lit(0xff3027), 0, H * belt * 0.822, -l - 0.058, W * 0.713, 0.036, 0.04)
+    light.name = 'brake'
+    light.visible = false
+  }
   if (detail && !bike) {
     for (let side of [-1, 1]) {
       const indicator = box(
@@ -552,6 +741,35 @@ function makeCar(spec, pol = false, color = 0x101722, id = '', detail = false, p
     box(door, glass, 0, H * 0.77, -0.53, 0.045, H * 0.307, 1.038)
     box(door, alloy, 0.041, H * 0.537, -0.887, 0.06, 0.05, 0.173)
     door.visible = false
+  }
+  if (pol || rescue) {
+    const rack = group(root, 0, bike ? 1.284 : H + 0.13, bike ? -0.79 : 0.034)
+    box(rack, ink, 0, -0.075, 0, bike ? 0.56 : 1.16, 0.042, 0.29)
+    for (let s of [-1, 1]) {
+      box(rack, ink, s * (bike ? 0.14 : 0.414), -0.109, 0, 0.112, 0.093, 0.139)
+      box(
+        rack,
+        s < 0 ? 0x1d4382 : 0x9e1a21,
+        s * (bike ? 0.158 : 0.29),
+        0,
+        0,
+        bike ? 0.226 : 0.55,
+        0.088,
+        0.224,
+      )
+      for (let i = 0; i < 4; i++)
+        box(
+          rack,
+          alloy,
+          s * ((bike ? 0.055 : 0.098) + i * (bike ? 0.055 : 0.12)),
+          0,
+          0.114,
+          0.017,
+          0.076,
+          0.009,
+        )
+    }
+    bake(rack)
   }
   if (pol || rescue) {
     for (let s of [-1, 1]) {
@@ -595,7 +813,54 @@ function face(p, style, w, l, base, body, pol) {
     lower = 0.306,
     upper = base * 0.914
   const row = (y, a, b, h, d, col) => box(p, col, 0, y, z + d, w * b, h, a)
-  const vertical = ['armor', 'utility', 'cascade'].includes(style)
+  if (style === 'armor') {
+    // MV3: tapered chrome surround, interlocking mesh and a body-colour bumper.
+    const steel = shiny(0xd4d4cf, 0.41)
+    box(p, body, 0, 0.554, l + 0.013, 1.83, 0.49, 0.147)
+    box(p, ink, 0, 0.424, l + 0.091, 0.976, 0.124, 0.031)
+    for (let s of [-1, 1]) {
+      box(p, ink, s * 0.722, 0.524, l + 0.095, 0.31, 0.174, 0.048).rotation.z = s * 0.18
+      box(p, led, s * 0.722, 0.532, l + 0.124, 0.197, 0.048, 0.021)
+      const lamp = group(p, s * 0.757, 0.965, l + 0.028)
+      lamp.rotation.y = s * 0.214
+      box(lamp, steel, 0, 0, 0, 0.382, 0.309, 0.112)
+      box(lamp, ink, 0, 0, 0.057, 0.352, 0.28, 0.018)
+      for (let t of [-1, 1]) {
+        box(lamp, led, 0, t * 0.096, 0.071, 0.27, 0.025, 0.01)
+        box(lamp, led, t * 0.129, 0, 0.071, 0.017, 0.21, 0.01)
+        box(lamp, led, 0, t * 0.027, 0.073, 0.104, 0.021, 0.016)
+      }
+      rod(p, steel, [s * 0.415, 0.719, z + 0.047], [s * 0.618, 1.126, z + 0.047], 0.029)
+    }
+    for (let k = 0; k < 9; k++) {
+      const span = 0.41 + 0.023 * k
+      box(p, ink, 0, 0.732 + k * 0.046, z, 2 * span, 0.051, 0.078)
+      for (let n = -Math.floor(span / 0.087); n <= Math.floor(span / 0.087); n++) {
+        let seg = box(p, steel, n * 0.087, 0.732 + k * 0.046, z + 0.044, 0.095, 0.015, 0.009)
+        seg.rotation.z = n % 2 ? -0.41 : 0.41
+      }
+    }
+    for (const [y, b] of [
+      [1.127, 1.253],
+      [0.705, 0.851],
+    ])
+      box(p, steel, 0, y, z + 0.042, b, 0.052, 0.044)
+    box(p, steel, 0, 0.933, z + 0.067, 0.103, 0.103, 0.02).rotation.z = pi / 4
+    rod(p, alloy, [-0.636, 1.18, l - 0.12], [-0.636, 1.713, l - 0.12], 0.008)
+    for (let s of [-1, 1])
+      box(
+        p,
+        s > 0 ? 0xcf1530 : 0xf6f3ea,
+        -0.627,
+        1.609 + s * 0.044,
+        l - 0.242,
+        0.018,
+        0.088,
+        0.262,
+      ).rotation.y = -0.13
+    return
+  }
+  const vertical = ['utility', 'cascade'].includes(style)
   const grille = {
     jet: [1.04, 1.36],
     shield: [1.19, 0.62],
@@ -662,7 +927,14 @@ function face(p, style, w, l, base, body, pol) {
         hh = style === 'armor' ? 0.245 : style === 'split' ? 0.145 : 0.132
       box(lamp, ink, 0, 0, 0, ww, hh, 0.108)
       box(lamp, led, 0, -hh * 0.317, 0.058, ww * 0.962, 0.024, 0.014)
-      for (let k = -1; k <= 1; k++) box(lamp, led, k * ww * 0.253, 0.011, 0.058, ww * 0.169, hh * 0.39, 0.022)
+      if (['jet', 'split', 'shield', 'wing'].includes(style)) {
+        for (let k of [-1, 1]) {
+          cyl(lamp, alloy, k * ww * 0.214, 0.006, 0.064, 0.048, 0.026).rotation.x = pi / 2
+          cyl(lamp, led, k * ww * 0.214, 0.006, 0.082, 0.03, 0.017).rotation.x = pi / 2
+        }
+      } else
+        for (let k = -1; k <= 1; k++)
+          box(lamp, led, k * ww * 0.253, 0.011, 0.058, ww * 0.169, hh * 0.39, 0.022)
       box(lamp, lit(0xffa521), s * 0.455 * ww, 0, 0.059, 0.026, hh * 0.89, 0.01)
     }
     let bumper = box(p, ink, x, 0.432, l - 0.019, w * 0.257, 0.168, 0.127)
@@ -681,8 +953,6 @@ function face(p, style, w, l, base, body, pol) {
           0.21,
           0.09,
         ).rotation.x = -0.42
-    if (['utility', 'armor'].includes(style))
-      for (let j of [-1, 1]) box(p, ink, s * w, base * 0.701, j * l * 0.625, 0.12, 0.285, 0.75)
   }
   box(p, alloy, 0, base * 0.75, z + 0.09, 0.116, 0.116, 0.027).rotation.z = pi / 4
 }

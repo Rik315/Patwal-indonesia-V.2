@@ -9,6 +9,7 @@ const types = {
   css: 'text/css',
   woff2: 'font/woff2',
   wasm: 'application/wasm',
+  glb: 'model/gltf-binary',
 }
 const root = path.join(__dirname, 'dist')
 http

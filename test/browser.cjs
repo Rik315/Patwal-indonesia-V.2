@@ -11,7 +11,7 @@ async function run() {
     const errors = []
     p.on('pageerror', (e) => {
       errors.push(e.message)
-      console.error(e.message)
+      console.error(e.stack)
     })
     await p.addInitScript(() =>
       localStorage.setItem('lintas.v2', JSON.stringify({ quality: 0, detail: 0, density: 20 })),
@@ -25,6 +25,11 @@ async function run() {
     }
     await p.waitForSelector('#start')
     await shot('fresh')
+    await btn('Galeri 3D').click()
+    await p.evaluate(() => window.cityAssets)
+    await btn('Kota').click()
+    await p.locator('#photoTitle', { hasText: 'Monas' }).waitFor()
+    await btn('‹ Kembali').click()
     await p.locator('.identity').click()
     await p.locator('input').fill('Rik Test')
     await btn('Simpan nama').click()
@@ -69,6 +74,7 @@ async function run() {
     await p.waitForFunction(() => getActiveGame().v > 1)
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await btn('Kamera').click()
+    await shot('kokpit')
     await p.waitForFunction(() => getActiveGame().cam === 1)
     await btn('Radio').click()
     await p.locator('#content button').first().click()

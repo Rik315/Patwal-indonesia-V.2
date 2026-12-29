@@ -64,7 +64,7 @@ function menu() {
   cab.visible = marker.visible = arrow.visible = false
   beams.visible = false
   districts.forEach((d, i) => (d.visible = i === cfg.city))
-  venues.forEach((v, i) => (v.visible = i % 3 === cfg.origin))
+
   car = makeCar(
     vehicle(),
     !!cfg.pat,
@@ -81,6 +81,11 @@ function menu() {
   window.refreshMenu?.()
 }
 function cinema() {
+  if (cine && !$('gallery').hidden) {
+    $('gallery').hidden = true
+    menu()
+    return
+  }
   cine = !cine
   $('home').hidden = cine
   $('back').hidden = !cine
@@ -243,7 +248,23 @@ function audioStart() {
     o.start()
     return { o, gain }
   })
-  engine = { ctx, bus, channels }
+  const harmonics = [0, 0.92, 0.47, 0.29, 0.16, 0.09, 0.08, 0.05, 0.026, 0.018]
+  channels[0].o.setPeriodicWave(
+    ctx.createPeriodicWave(new Float32Array(harmonics.length), Float32Array.from(harmonics)),
+  )
+  const road = ctx.createBufferSource(),
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+  let samples = noise.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  const filter = ctx.createBiquadFilter(),
+    hiss = ctx.createGain()
+  filter.type = 'lowpass'
+  hiss.gain.value = 0
+  road.buffer = noise
+  road.loop = true
+  road.connect(filter).connect(hiss).connect(bus)
+  road.start()
+  engine = { ctx, bus, channels, filter, hiss }
 }
 function mute() {
   if (engine) engine.bus.gain.value = 0
@@ -270,9 +291,11 @@ function sound(g) {
   let { ctx, bus, channels } = engine,
     t = ctx.currentTime
   bus.gain.value = g.muted ? 0 : cfg.sound * (g.cam === 1 ? 0.55 : 1)
+  engine.filter.frequency.setTargetAtTime((cfg.rain ? 2100 : 610) + Math.abs(g.v) * 32, t, 0.08)
+  engine.hiss.gain.setTargetAtTime((cfg.rain ? 0.043 : 0.004) + Math.abs(g.v) * 0.002, t, 0.06)
   let f = [0, 940 + 375 * sin(t * 2.7), 950 + 328 * sin(t * 18), Math.floor(t * 3) % 2 ? 655 : 886][g.siren]
   ;[
-    [45 + Math.abs(g.v) * 3.8, 0.14],
+    [((g.rpm || 850) / 60) * (g.spec[1] === 'bike' ? 1.36 : 2), keys.w ? 0.185 : 0.107],
     [f || 230, f ? 0.085 : 0],
     [325, keys.h ? 0.105 : 0],
     [172, keys['3'] && g.pat ? 0.32 : 0],
@@ -401,9 +424,21 @@ function setupCab(g) {
     box(cab, 0x393941, 0.31, -0.35, -0.517, 2.12, 0.025, 0.02)
     box(cab, 0x1f232b, 0, -0.262, -0.68, 0.39, 0.155, 0.101)
     for (let s of [-1, 1]) {
-      let dial = cyl(cab, 0x45516a, 0.093 * s, -0.24, -0.615, 0.078, 0.017)
-      dial.rotation.x = pi / 2
-      rod(cab, tail, [0.093 * s, -0.24, -0.6], [0.093 * s + 0.033, -0.19, -0.6], 0.005)
+      const dial = group(cab, 0.093 * s, -0.196, -0.571)
+      cyl(dial, alloy, 0, 0, 0, 0.08, 0.015).rotation.x = pi / 2
+      cyl(dial, ink, 0, 0, 0.01, 0.074, 0.012).rotation.x = pi / 2
+      for (let k = 0; k < 25; k++) {
+        const t = group(dial)
+        t.rotation.z = 2.39 - (k * 4.78) / 24
+        box(t, k > 20 ? tail : led, 0, 0.064, 0.018, 0.002, k % 3 ? 0.006 : 0.013, 0.002)
+      }
+      const needle = group(dial, 0, 0, 0.019)
+      needle.name = 'needle' + (s > 0 ? 1 : 0)
+      box(needle, lit(0xff5339), 0, 0.026, 0, 0.003, 0.065, 0.002)
+      const blade = group(cab, s * 0.36 + 0.355, -0.279, -1.14)
+      blade.name = 'wiper' + (s > 0 ? 1 : 0)
+      box(blade, ink, 0, 0.316, 0, 0.012, 0.63, 0.016)
+      box(blade, ink, 0, 0.562, 0.008, 0.018, 0.43, 0.019)
     }
     sign(cab, 'LINTAS  FM', 0.408, -0.275, -0.508, 0.241, 0.092, '#8ae4fd', '#19212e')
     for (let x of [-0.525, 1.26]) rod(cab, ink, [x, -0.37, -0.98], [x * 0.81, 0.431, -0.55], 0.052)
@@ -419,7 +454,7 @@ function setupCab(g) {
 }
 function action(k) {
   let g = game
-  if (!g || paused || g.done) return
+  if (!g || paused || (g.done && g.intro == null)) return
   if (g.intro != null) {
     if (['escape', ' ', 'enter'].includes(k)) skipIntro()
     return
@@ -556,6 +591,12 @@ function mapDraw(g) {
     line(i * block, -310, i * block, 630, '#fff', 17)
     line(-470, i * block, 470, i * block, '#fff', 17)
   }
+  if (cfg.city) {
+    c.beginPath()
+    c.arc(-320, 320, 6, 0, 2 * pi)
+    c.fillStyle = '#218ea5'
+    c.fill()
+  }
   if (!g.free) {
     let p = g.path
     c.beginPath()
@@ -622,12 +663,13 @@ function viewGame(g) {
     at = (x, y, z) => V(g.x + cos(p) * x + sin(p) * z, y, g.z - sin(p) * x + cos(p) * z)
   car.position.set(g.x, 0, g.z)
   animateChassis(car, g.odometer, g.turn)
-  car.rotation.set(
-    g.pitch || 0,
-    g.h,
-    g.spec[1] === 'bike' ? -g.turn * clamp(Math.abs(g.v) * 0.03, 0, 0.39) : 0,
-    'YXZ',
-  )
+  const suspension = car.getObjectByName('sprung')
+  if (suspension) {
+    suspension.rotation.x = -(g.pitch || 0)
+    suspension.rotation.z = g.spec[1] === 'bike' ? 0 : g.roll || 0
+    suspension.position.y = 0.012 * sin(g.odometer * 1.8) * clamp(Math.abs(g.v) / 14, 0, 1)
+  }
+  car.rotation.set(0, g.h, g.spec[1] === 'bike' ? -g.turn * clamp(Math.abs(g.v) * 0.03, 0, 0.39) : 0, 'YXZ')
   beams.position.copy(car.position)
   beams.rotation.y = g.h
   headlight.visible = cfg.sky === 2 || cfg.rain
@@ -654,6 +696,7 @@ function viewGame(g) {
     }
     e.mesh.position.set(e.x, 0, e.z)
     e.mesh.rotation.y = e.h
+    animateChassis(e.mesh, e.travel || 0, 0)
     flash(e.mesh, true, g.time)
   } else if (g.emergencyMesh) {
     fleet.remove(g.emergencyMesh)
@@ -663,13 +706,24 @@ function viewGame(g) {
     a.mesh.visible = dist(a, g) < (cfg.detail ? 163 : 93)
     if (!a.mesh.visible) continue
     animateChassis(a.mesh, a.travel ?? g.odometer, a.escort === undefined ? 0 : g.turn)
+    const stopLamp = a.mesh.getObjectByName('brake')
+    if (stopLamp) stopLamp.visible = a.escort === undefined ? a.braking || a.v < 0.25 : g.v < 0.25 || !!keys.s
     a.mesh.position.set(a.x, 0, a.z)
     a.mesh.rotation.y = a.h
     if (a.escort !== undefined) flash(a.mesh, a.escort || emergency(), g.time)
   }
   car.visible = g.cam !== 1
   cab.visible = !car.visible
-  steerWheel.rotation.z = g.turn * 0.81
+  steerWheel.rotation.z = g.turn * 1.12
+  if (g.cam === 1) {
+    const dials = [(Math.abs(g.v) * 3.6) / 220, (g.rpm || 850) / 11000]
+    for (let i = 0; i < 2; i++) {
+      const dial = cab.getObjectByName('needle' + i)
+      if (dial) dial.rotation.z = 2.39 - 4.78 * dials[i]
+      const blade = cab.getObjectByName('wiper' + i)
+      if (blade) blade.rotation.z = 1.36 - (cfg.rain ? 1.93 * (0.5 - 0.5 * cos(g.time * 6.7)) : 0)
+    }
+  }
   let pos, target
   cam.fov = cam.aspect < 1 ? 81 : 62
   if (g.cam === 1) {
@@ -729,8 +783,8 @@ function frame(now) {
   if (!paused) {
     if (
       !game &&
-      !cine &&
-      !cfg.pat &&
+      ((!cine && !cfg.pat) || (cine && !$('gallery').hidden)) &&
+      !cfg.rain &&
       shownOrbit === orbit &&
       shownAspect === cam.aspect &&
       shownSky === cfg.sky &&
@@ -757,8 +811,19 @@ function frame(now) {
         acc -= 1 / 60
       }
       viewGame(game)
-      if (game.done) finish(game)
-    } else showroom()
+      if (game.done) {
+        if (!game.failed && !game.arrived) {
+          game.arriving = true
+          game.cam = 0
+          cab.visible = false
+          car.visible = true
+          marker.visible = arrow.visible = false
+          mute()
+          prepareIntro(game)
+        } else finish(game)
+      }
+    } else if (cine && !$('gallery').hidden) galleryView()
+    else showroom()
     render.render(scene, cam)
   }
   requestAnimationFrame(frame)
@@ -820,6 +885,9 @@ Object.assign(window, {
   transmit,
   skipIntro,
   cinema,
+  tour,
+  showPhoto,
+  rotatePhoto: () => showPhoto(photoIndex, photoAngle + 1),
   getActiveGame: () => game,
   getOptions: () => cfg,
   save,
