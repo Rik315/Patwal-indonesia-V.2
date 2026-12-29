@@ -1,27 +1,61 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>Patwal Indonesia • Lintas Kota</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<canvas id="view"></canvas><div id="rain" hidden></div>
-<main id="home">
-<section id="showroom">
-<header><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#08162c"/><path d="M14 20L50 9 86 20V48Q86 78 50 92Q14 78 14 48Z" fill="#163e76" stroke="#ffd24a" stroke-width="4"/><path fill="white" d="M23 48L43 43 36 79 27 70 37 51 23 56ZM77 48L57 43 64 79 73 70 63 51 77 56Z"/><path fill="#ffc92a" d="M50 17l4 9 11 1-8 7 2 10-9-6-9 6 2-10-8-7 11-1zM49 48h2l2 12h-6zm-2 18h6l2 14H45z"/><path d="M5 32h13" stroke="#33caff" stroke-width="6"/><path d="M82 32h13" stroke="#ff3b47" stroke-width="6"/></svg><div><h1>PATWAL <em>INDONESIA</em></h1><div id="tag">Simulasi Pengawalan</div></div></header>
-<div id="profile"><button id="identity" onclick="panel('profil')"></button><button onclick="panel('rank')">Papan peringkat</button><button class="gold" onclick="cinema()">Mode sinematik</button></div>
-<div class="foot"><strong>Lintas Kota</strong> &nbsp; / &nbsp; Bekasi Raya<br><small>Geser untuk memutar kendaraan</small></div>
-</section><aside><div id="setup"><nav><button id="pat" onclick="chooseRole(1)">Petugas Patwal</button><button id="vip" onclick="chooseRole(0)">Sopir VIP</button></nav><div id="choices"></div>
-<footer><button onclick="panel('help')">Cara main</button><button onclick="panel('settings')">Pengaturan</button><button onclick="full()">Layar penuh</button><button onclick="panel('news')">Pengumuman</button><button onclick="panel('credit')">Kredit</button></footer></div>
-<button id="start" onclick="startGame()">Berangkat</button></aside></main>
-<button id="back" hidden onclick="cinema()">‹ Kembali</button>
-<section id="hud" hidden>
-<div id="info"><b id="goal"></b><div id="nav"></div><small id="stats"></small></div>
-<canvas id="map" width="320" height="320"></canvas><div id="tools"></div><div id="feed"></div>
-<div id="steer"><button data-hold="a">◀</button><button data-hold="d">▶</button></div>
-<div id="speed"><b id="km">0</b> km/j</div>
-<div id="drive"><button data-hold="s">Rem</button><button data-hold="w">Gas</button></div>
-<div id="horn"><button data-hold="h">Klakson</button><button id="air" data-hold="3">Air horn</button></div>
-</section>
-<dialog id="dlg"><div id="content"></div><button class="done" onclick="closeBox()">Kembali</button></dialog>
-<div id="loading">Menyiapkan kendaraan…</div>
-<script>window.onerror=(msg,url,line)=>{let d=document.getElementById('loading');d.hidden=false;d.textContent='Gagal memuat. Pastikan ZIP telah diekstrak dan WebGL aktif. '+msg+' • '+line}</script>
-<script src="vendor/three.min.js"></script><script src="data.js"></script><script src="models.js"></script><script src="city.js"></script><script src="simulation.js"></script><script src="game.js"></script>
-</body></html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover" />
+    <title>Patwal Indonesia • Lintas Kota</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="rain" hidden></div>
+    <main id="home">
+      <section id="showroom"></section>
+      <div id="app"></div>
+    </main>
+    <div id="intro" hidden>
+      <div id="cue"></div>
+      <button onclick="skipIntro()">Lewati ›</button>
+    </div>
+    <button id="back" hidden onclick="cinema()">‹ Kembali</button>
+    <section id="hud" hidden>
+      <div id="gps">
+        <canvas id="map" width="320" height="320"></canvas><b id="street"></b><small id="nav"></small
+        ><strong id="wallet"></strong>
+      </div>
+      <div id="timer">
+        <b id="time"></b><progress id="progress" max="1"></progress><small id="goal"></small>
+      </div>
+      <div id="cluster">
+        <div id="utility"></div>
+        <div id="metrics">
+          <b id="stats"></b><label>Kenyamanan <meter id="comfort" max="100"></meter></label
+          ><label>Kondisi <meter id="condition" max="100"></meter></label
+          ><label>Emosi warga <meter id="mood" max="100"></meter></label>
+        </div>
+      </div>
+      <div id="balloon" hidden></div>
+      <div id="tools"></div>
+      <div id="feed"></div>
+      <div id="steer"><button data-hold="a">◀</button><button data-hold="d">▶</button></div>
+      <div id="speed"><b id="km">0</b> km/j <span id="gear"></span></div>
+      <div id="drive"><button data-hold="s">Rem</button><button data-hold="w">Gas</button></div>
+      <div id="horn">
+        <button data-hold="h">Klakson</button><button id="air" data-hold="3">Air horn</button>
+      </div>
+    </section>
+    <dialog id="dlg">
+      <div id="content"></div>
+      <button class="done" onclick="closeBox()">Kembali</button>
+    </dialog>
+    <div id="loading">Menyiapkan kendaraan…</div>
+    <script>
+      window.onerror = (msg, url, line) => {
+        let d = document.getElementById('loading')
+        d.hidden = false
+        d.textContent = 'Gagal memuat. Periksa WebGL dan jalankan npm run dev. ' + msg + ' • ' + line
+      }
+    </script>
+    <script type="module" src="/main.tsx"></script>
+  </body>
+</html>
